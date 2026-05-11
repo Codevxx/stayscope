@@ -38,6 +38,10 @@ class AgentState(TypedDict, total=False):
     # --- Routing decision from planner ---
     next_action: dict[str, Any] | None  # {"tool": ..., "args": {...}} or {"tool": "FINISH"}
 
+    # --- Carry the planner's thought from planner_node to dispatch_node ---
+    # Declared in the schema so LangGraph doesn't drop it during reduction.
+    _pending_thought: str
+
     # --- Termination cause ---
     outcome: str  # success | kill_switch_* | tool_failure | refused
     error_message: str | None
