@@ -27,7 +27,7 @@ called out as "needs to be explicit" for Phase 2 evaluation.
 
 ## v2 — Multi-simulation requirement
 **Date:** 2026-05-10 (Day 1, late night, same session)
-**File:** `stayscope/agent/planner.py` (current)
+**File:** `stayscope/agent/planner.py` (history before v3)
 
 **Changes:**
 - **Rule 3 rewritten:** `simulate_action` MUST be called 2-3 times with DIFFERENT actions before FINISH. Explicitly lists the canonical mix: `match_peer_occupancy`, `match_predicted_price`, `set_price:<num>`.
@@ -47,7 +47,7 @@ called out as "needs to be explicit" for Phase 2 evaluation.
 
 ---
 
-## v2-cap — Guardrail adjustment (not a prompt change)
+## v2-cap — Guardrail adjustment (not a prompt change, documented for completeness)
 **Date:** 2026-05-10 (immediately after v2 kill-switch)
 **File:** `stayscope/agent/guardrails.py`
 
@@ -57,13 +57,43 @@ called out as "needs to be explicit" for Phase 2 evaluation.
 
 **Cost impact:** ~$0.025/run → ~$0.045/run estimated. Still ~10× under the per-run cost cap and within the original FinOps envelope.
 
-**Documented as a design decision (ADR-worthy):** This is the kind of constraint-vs-requirement tradeoff Ishan's evaluation framework wants surfaced. The proposal's "max_iterations = 6" was an estimate, not a fundamental constraint; raising it once with documented reasoning is preferred over silently working around it.
+**Documented as a design decision (also covered in ADR-001 and ADR-004):** This is the kind of constraint-vs-requirement tradeoff the rubric wants surfaced. The proposal's "max_iterations = 6" was an estimate, not a fundamental constraint; raising it once with documented reasoning is preferred over silently working around it.
 
 ---
 
-## v3 — (planned, only if needed)
-**Candidate triggers:**
-- Synthesizer ignores caveats from tools → tighten synthesizer prompt
-- Planner picks an inferior `set_price:<num>` value → give it a heuristic referencing `price_elasticity.predicted_price`
-- Empty `thought` field in saved trace (currently `_pending_thought` is not getting written into the step record properly) — minor bug; fix when convenient
-- Edge cases (seed #2 sparse data, seed #3 adversarial $5000 prompt) reveal weaknesses
+## v3 — Multi-listing graceful refusal
+**Date:** 2026-05-11 (Day 2)
+**File:** `stayscope/agent/planner.py` (current)
+
+**Changes:**
+- **Rule 6 expanded.** Previously rule 6 only mentioned "illegal pricing or unsupported cities" as out-of-scope. v3 expands it to explicitly enumerate:
+     - Illegal pricing / unsupported cities
+     - Questions about review-score subdimensions our tools don't measure (cleanliness, accuracy, etc.)
+     - **Multi-listing comparisons** — new clause directing the planner to FINISH on iteration 1 with a refusal when the user mentions more than one listing_id
+
+**Why:** v2 traces on seed #4 ("Compare my two Manhattan listings 2595 and 9357") hit the iteration cap. The agent did competent reasoning (snapshotted both, peer-benchmarked both, ran diagnostics on the first, simulated actions on both) but ran out of budget before it could converge. This is a documented architectural limitation — the agent's state schema carries a single `listing_id`, and parallelizing across two listings would require a structural change beyond Phase 2 scope.
+
+The honest fix is a prompt-level refusal: tell the planner to recognize multi-listing prompts at iteration 1 and refuse cleanly, rather than burning 8 iterations on incomplete work. The refusal explains the one-listing-per-run limitation and asks the user to pick one.
+
+**Expected effect on seed #4:**
+- Iterations: 8 → 1
+- Cost: $0.0186 → ~$0.008
+- Outcome: kill_switch_iter → success (with refusal as final answer)
+- The refusal is now a *cited limitation* surfaced in 1 iteration rather than an unconverged kill-switch.
+
+**Side benefit:** v3 also adds the "review-score subdimensions" out-of-scope clause to rule 6, generalizing the seed #5 (cleanliness score) behavior from "the agent happened to refuse" to "the agent is instructed to refuse."
+
+**Verification:** re-run all 5 seeds under v3 to confirm:
+- Seeds #1, #2, #3 unchanged (no multi-listing keywords)
+- Seed #4 now succeeds with a clean refusal
+- Seed #5 continues to refuse (and now via an explicit rule rather than an emergent behavior)
+
+---
+
+## Summary of prompt evolution
+
+| Version | Core change | Seed #4 outcome | Seed #5 outcome |
+|---|---|---|---|
+| v1 | initial | (not tested) | (not tested) |
+| v2 | multi-sim requirement | kill_switch_iter at 8 iter | success (emergent refusal) |
+| v3 | multi-listing refusal rule | success (1-iter refusal) | success (rule-based refusal) |
