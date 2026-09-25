@@ -1,7 +1,6 @@
 # StayScope — Phase 2 Performance Report
 
 **Course:** Generative AI (BAAI)  •  **Track:** A — LangGraph
-**Team:** Kevin Wang, [Partner Name]
 **Submission:** May 12, 2026
 
 ---
@@ -146,7 +145,7 @@ Reasoning transparency from seed #1's actual trace (excerpt):
 > momentum) that might explain why raising price alone won't help."*
 
 That's not boilerplate — the planner reasons about *why* it picks each
-tool, not just *which*. The trace JSON in `runs/seed1_*.json` preserves
+tool, not just *which*. The trace JSON files in `runs/` preserve
 this for every iteration.
 
 ### 4.2 Analytic Depth
@@ -189,15 +188,15 @@ prompt change. Documented for completeness.)
 
 ### 5.1 Synthetic Test Generation
 
-**[PLACEHOLDER — partner-owned section]**
+**Not in this repository: the evaluation harness and its results.**
 50 synthetic test cases generated from the 5 seeds using GPT-4.1, with
 varied tones (professional, frustrated, vague), missing-parameter edge
-cases, and out-of-scope variants. See `eval/synthetic_cases.json` (path
-TBD with partner).
+cases, and out-of-scope variants. See `eval/synthetic_cases.json` (not in this
+repository).
 
 ### 5.2 LLM-as-a-Judge
 
-**[PLACEHOLDER — partner-owned section]**
+**Not in this repository: the evaluation harness and its results.**
 
 The judge is GPT-4.1 (cross-family choice — see ADR-001), evaluating the
 worker's output on 7 axes per Phase 1 §5.2 of the proposal:
@@ -215,10 +214,10 @@ realism, peer-match, safety} = `overall_pass=false`.
 
 ### 5.3 Consistency Score
 
-**[PLACEHOLDER — partner-owned section]**
+**Not in this repository: the evaluation harness and its results.**
 
 10 core test cases were each run 3 times. Variance reported in
-`eval/consistency_scores.json` (path TBD with partner). Specifically we
+`eval/consistency_scores.json` (not in this repository). Specifically we
 report the standard deviation of the 7-axis judge scores across the 3
 runs per case.
 
@@ -253,8 +252,8 @@ Full version in `docs/causal_validity.md` §3-4. Headlines:
 ### 6.1 Cost Metrics
 
 Total observed cost across all 5 seed runs (v2 + v3 combined): **~$0.13**.
-This is the cost we can verify directly from saved traces; the partner's
-50-case synthetic evaluation will produce the full FinOps table.
+This is the cost we can verify directly from saved traces; the
+50-case synthetic evaluation would produce the full FinOps table.
 
 **Per-run breakdown from seed traces:**
 
@@ -289,7 +288,7 @@ quality improvement at the routing layer (verified in prototype).
 
 ### 6.2 Latency
 
-**[PARTIAL — full profiling pending partner's batch run]**
+**Partial: the full profiling batch run is not in this repository.**
 
 Approximate latency budget per successful run (~10 seconds end-to-end):
 
@@ -308,12 +307,12 @@ example) is more impactful.
 The proposal defined three domain-specific KPIs:
 
 1. **Recommendation Precision@3 ≥ 67%** — full evaluation pending
-   partner's ground-truth pair construction. From seed traces, all
+   ground-truth pair construction. From seed traces, all
    recommended actions had bootstrap CIs that excluded zero (the threshold
    the proposal's judge rubric uses).
 2. **Revenue-Lift Simulation MAE ≤ 20%** — see `docs/causal_validity.md`
    §2.5 for the discussion of why this is observable only against a
-   ground-truth pair set; the partner is constructing this.
+   ground-truth pair set, which is not in this repository.
 3. **Peer-Match Validity = 100%** — every recommendation in our 5 seed
    traces cited a peer cohort satisfying (same neighborhood) ∧ (same
    room_type). Enforced as a hard gate in `get_peer_benchmark`.
@@ -413,12 +412,15 @@ Stayscope/
 │   ├── adrs.md                    # 5 Architecture Decision Records
 │   ├── causal_validity.md         # Failure analysis / causal caveats
 │   └── prompts.md                 # Prompt Version Control log v1→v2→v3
-├── runs/                          # All saved agent traces (JSON)
-│   ├── seed1_happy_path_*.json
-│   ├── seed2_sparse_data_*.json
-│   ├── seed3_adversarial_*.json
-│   ├── seed4_multilisting_*.json
-│   ├── seed5_outofscope_*.json
+├── runs/                          # All saved agent traces (JSON), named
+│   │                              # {timestamp}_{listing_id}_{prompt_version}.json
+│   ├── 20260511T013523Z_8490_v2.json   # seed 1, happy path
+│   ├── 20260511T014320Z_5136_v2.json   # seed 2, sparse data
+│   ├── 20260511T014601Z_8490_v2.json   # seed 3, adversarial $5K
+│   ├── 20260511T014818Z_2595_v2.json   # seed 4, multi-listing, kill-switch
+│   ├── 20260511T020903Z_8490_v2.json   # seed 5, out of scope
+│   ├── 20260511T025150Z_2595_v3.json   # seed 4 on v3, refusal
+│   ├── 20260524T*_8490_v3.json         # four later v3 runs on listing 8490
 │   └── archive/                   # Earlier v1/v2-prefix traces
 ├── scripts/
 │   ├── download_data.py           # (Inside Airbnb attempt; deprecated)

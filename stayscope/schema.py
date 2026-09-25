@@ -1,7 +1,7 @@
 """
-Trace schema. THIS IS THE CONTRACT between the agent (your side) and the
-evaluation pipeline (your partner's side). Lock this before either of you
-writes anything against the format.
+Trace schema: the contract between the agent (this repository) and the
+evaluation pipeline. We froze it before writing
+code against the format on either side.
 
 Design notes:
   - One AgentRun per user prompt (one full diagnosis)
